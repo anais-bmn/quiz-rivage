@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Québécois – Rivage</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0c4974;
+    min-height: 100vh;
+    font-family: Georgia, 'Times New Roman', serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 2rem 1rem;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 540px;
+  }
+  .logo { margin-bottom: 2.5rem; }
+  .logo img { height: 42px; width: auto; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* INTRO */
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-family: Arial, sans-serif;
+    color: #004b78;
+    background: #F4D097;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    margin-bottom: 1.25rem;
+  }
+  .main-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+    margin-bottom: 12px;
+  }
+  .main-title .accent { color: #F4D097; }
+  .subtitle {
+    font-size: 15px;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.7;
+    font-family: Arial, sans-serif;
+    margin-bottom: 6px;
+  }
+  .meta {
+    font-size: 13px;
+    color: rgba(255,255,255,0.45);
+    font-family: Arial, sans-serif;
+    margin-bottom: 2rem;
+  }
+  .btn-main {
+    display: block;
+    width: 100%;
+    background: #F4D097;
+    color: #004b78;
+    border: none;
+    border-radius: 10px;
+    padding: 15px 20px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: Arial, sans-serif;
+    cursor: pointer;
+    text-align: center;
+    transition: opacity 0.15s;
+  }
+  .btn-main:hover { opacity: 0.88; }
+
+  /* QUIZ */
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .progress-label { font-size: 13px; color: rgba(255,255,255,0.55); font-family: Arial, sans-serif; }
+  .progress-score { font-size: 13px; color: #F4D097; font-weight: 700; font-family: Arial, sans-serif; }
+  .progress-bar { height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
+  .progress-fill { height: 4px; background: #F4D097; border-radius: 2px; transition: width 0.4s; }
+
+  .q-card {
+    background: rgba(255,255,255,0.06);
+    border: 0.5px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 1.5rem;
+  }
+  .q-label {
+    font-size: 11px;
+    color: #e2907d;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    font-family: Arial, sans-serif;
+    margin-bottom: 8px;
+  }
+  .q-text {
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.3;
+    margin-bottom: 1.25rem;
+  }
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 10px;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-family: Arial, sans-serif;
+    color: rgba(255,255,255,0.9);
+    cursor: pointer;
+    margin-bottom: 8px;
+    display: block;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt-btn:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); }
+  .opt-btn:disabled { cursor: default; }
+  .opt-btn.correct { background: rgba(44,102,140,0.55); border-color: #2C668C; color: #ffffff; font-weight: 700; }
+  .opt-btn.wrong   { background: rgba(226,144,125,0.28); border-color: #e2907d; color: #ffffff; }
+
+  .feedback-box {
+    display: none;
+    margin-top: 14px;
+    background: rgba(244,208,151,0.11);
+    border-left: 3px solid #F4D097;
+    border-radius: 0 8px 8px 0;
+    padding: 12px 14px;
+    font-size: 13px;
+    font-family: Arial, sans-serif;
+    color: rgba(255,255,255,0.85);
+    line-height: 1.65;
+  }
+  .feedback-status {
+    font-size: 13px;
+    font-weight: 700;
+    font-family: Arial, sans-serif;
+    margin-bottom: 6px;
+  }
+  .feedback-status.ok  { color: #a8d8a8; }
+  .feedback-status.ko  { color: #e2907d; }
+
+  .next-wrap { margin-top: 16px; text-align: right; }
+  .btn-next {
+    display: none;
+    background: #F4D097;
+    color: #004b78;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 24px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: Arial, sans-serif;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-next:hover { opacity: 0.88; }
+
+  /* RESULT */
+  .result-center { text-align: center; padding: 1rem 0; }
+  .score-ring {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    border: 3px solid #F4D097;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+  }
+  .score-num { font-size: 28px; font-weight: 700; color: #F4D097; }
+  .score-pct { font-size: 13px; color: rgba(255,255,255,0.55); font-family: Arial, sans-serif; }
+  .result-thanks {
+    font-size: 16px;
+    color: rgba(255,255,255,0.8);
+    font-family: Arial, sans-serif;
+    margin-bottom: 2rem;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="logo">
+    <img src="data:image/png;base64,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" alt="Rivage">
+  </div>
+
+  <!-- INTRO -->
+  <div id="screen-intro" class="screen active">
+    <span class="tag">Quiz d'intégration</span>
+    <p class="main-title">Parlez-vous <span class="accent">québécois&nbsp;?</span></p>
+    <p class="subtitle">Quelques expressions entendues lors de mes premiers jours en entreprise... Saurez-vous les déchiffrer&nbsp;?</p>
+    <p class="meta">5 questions · Score affiché à la fin</p>
+    <button class="btn-main" onclick="startQuiz()">Commencer le quiz →</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="screen-quiz" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-top">
+        <span class="progress-label" id="q-counter">Question 1 / 5</span>
+        <span class="progress-score" id="q-score-live">0 bonne réponse</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+    </div>
+    <div class="q-card">
+      <p class="q-label">Que signifie…</p>
+      <p class="q-text" id="q-text"></p>
+      <div id="q-options"></div>
+      <div class="feedback-box" id="q-feedback">
+        <p class="feedback-status" id="fb-status"></p>
+        <p id="fb-expl"></p>
+      </div>
+    </div>
+    <div class="next-wrap">
+      <button class="btn-next" id="btn-next" onclick="nextQuestion()">Question suivante →</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="screen-result" class="screen">
+    <div class="result-center">
+      <span class="tag">Résultat final</span>
+      <div class="score-ring">
+        <span class="score-num" id="score-num">0/5</span>
+        <span class="score-pct" id="score-pct">0%</span>
+      </div>
+      <p class="result-thanks">Merci pour votre participation&nbsp;!</p>
+      <button class="btn-main" onclick="restartQuiz()">Rejouer →</button>
+    </div>
+  </div>
+
+</div>
+<script>
+const questions = [
+  {
+    q: "Les chocolatines sont écoeurantes ici !",
+    opts: ["C'est une catastrophe culinaire", "Elles sont délicieuses", "Elles sont beaucoup trop sucrées", "Elles sont fades"],
+    ans: 1,
+    expl: "Au Québec, \"écoeurant\" signifie le contraire de ce qu'on attend : c'est quelque chose de délicieux, d'excellent. C'est très déstabilisant les premières fois au restaurant."
+  },
+  {
+    q: "Tire-toi une bûche, je te montre comment ça marche !",
+    opts: ["Dépêche-toi de venir, je vais t'expliquer", "Arrête tout, je vais t'expliquer", "Assieds-toi, je vais t'expliquer", "Prends des notes, je vais t'expliquer"],
+    ans: 2,
+    expl: "\"Se tirer une bûche\" signifie simplement une invitation bienveillante à s'asseoir. Très courant dans une collaboration en équipe ou en réunion."
+  },
+  {
+    q: "Attache ta tuque !",
+    opts: ["Mets ton bonnet, il fait froid", "Fais attention à toi", "Arrête de te plaindre", "Tiens-toi prêt, ça va aller vite"],
+    ans: 3,
+    expl: "La tuque, c'est le bonnet — mais l'expression signifie \"accroche-toi\", ce qui suit va être intense, rapide ou surprenant. Un avertissement amical avant une annonce de taille."
+  },
+  {
+    q: "T'es vraiment fine, toi !",
+    opts: ["Tu es vraiment gentille", "Tu es trop sensible", "Tu es super intelligente", "Tu es très mince"],
+    ans: 0,
+    expl: "\"Fine\" au Québec n'a rien à voir avec la silhouette. C'est un compliment sincère qui signifie gentil(le), agréable, sympathique. Très bizarre quand ça vient du CEO la première fois !"
+  },
+  {
+    q: "C'est tiguidou !",
+    opts: ["C'est complexe", "C'est parfait", "C'est bizarre", "C'est risqué"],
+    ans: 1,
+    expl: "\"Tiguidou\" est une expression typiquement québécoise qui signifie que tout est parfait, en ordre, impeccable. L'équivalent d'un \"au top\" en français."
+  }
+];
+
+let current = 0, score = 0, answered = false;
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startQuiz() { current = 0; score = 0; answered = false; show('screen-quiz'); renderQuestion(); }
+function restartQuiz() { startQuiz(); }
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+  document.getElementById('q-counter').textContent = 'Question ' + (current + 1) + ' / ' + questions.length;
+  document.getElementById('q-score-live').textContent = score + ' bonne' + (score > 1 ? 's' : '') + ' réponse' + (score > 1 ? 's' : '');
+  document.getElementById('progress').style.width = (current / questions.length * 100) + '%';
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('q-feedback').style.display = 'none';
+  document.getElementById('btn-next').style.display = 'none';
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = '';
+  q.opts.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt-btn';
+    b.textContent = o;
+    b.onclick = () => answer(i);
+    opts.appendChild(b);
+  });
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+  const isCorrect = i === q.ans;
+  if (isCorrect) score++;
+  btns[i].className = isCorrect ? 'opt-btn correct' : 'opt-btn wrong';
+  if (!isCorrect) btns[q.ans].className = 'opt-btn correct';
+  document.getElementById('q-score-live').textContent = score + ' bonne' + (score > 1 ? 's' : '') + ' réponse' + (score > 1 ? 's' : '');
+  document.getElementById('fb-status').textContent = isCorrect ? '✓ Bonne réponse !' : '✗ Pas tout à fait…';
+  document.getElementById('fb-status').className = 'feedback-status ' + (isCorrect ? 'ok' : 'ko');
+  document.getElementById('fb-expl').textContent = q.expl;
+  document.getElementById('q-feedback').style.display = 'block';
+  const nb = document.getElementById('btn-next');
+  nb.style.display = 'inline-block';
+  nb.textContent = current < questions.length - 1 ? 'Question suivante →' : 'Voir mon score';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) { showResult(); } else { renderQuestion(); }
+}
+
+function showResult() {
+  const pct = Math.round(score / questions.length * 100);
+  document.getElementById('score-num').textContent = score + '/' + questions.length;
+  document.getElementById('score-pct').textContent = pct + '%';
+  show('screen-result');
+}
+</script>
+</body>
+</html>
